@@ -5,6 +5,7 @@ import com.example.quotes.domain.entity.Course;
 import com.example.quotes.domain.entity.Insurance;
 import com.example.quotes.domain.entity.Transport;
 import com.example.quotes.domain.exception.InvalidQuoteInputException;
+import com.example.quotes.domain.validation.Checks;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -17,6 +18,7 @@ import java.time.OffsetDateTime;
  */
 @Getter
 public class QuoteInput {
+    private static final Checks<InvalidQuoteInputException> CHECK = Checks.throwing(InvalidQuoteInputException::new);
 
     private final Email email;
     private final OffsetDateTime quoteDate;
@@ -40,20 +42,13 @@ public class QuoteInput {
                        Insurance insurance,
                        Transport arrivalTransport,
                        Transport departureTransport) {
-        this.email = required(email, "Email");
-        this.quoteDate = required(quoteDate, "Quote date");
-        this.countryOfResidence = required(countryOfResidence, "Country of residence");
-        this.course = required(course, "Course");
+        this.email = CHECK.required(email, "Email");
+        this.quoteDate = CHECK.required(quoteDate, "Quote date");
+        this.countryOfResidence = CHECK.required(countryOfResidence, "Country of residence");
+        this.course = CHECK.required(course, "Course");
         this.accommodation = accommodation;
         this.insurance = insurance;
         this.arrivalTransport = arrivalTransport;
         this.departureTransport = departureTransport;
-    }
-
-    private static <T> T required(T value, String fieldName) {
-        if (value == null) {
-            throw new InvalidQuoteInputException(fieldName + " must not be empty");
-        }
-        return value;
     }
 }

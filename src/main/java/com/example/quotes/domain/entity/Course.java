@@ -1,6 +1,7 @@
 package com.example.quotes.domain.entity;
 
 import com.example.quotes.domain.exception.InvalidCourseException;
+import com.example.quotes.domain.validation.Checks;
 import com.example.quotes.domain.valueobject.CourseId;
 import com.example.quotes.domain.valueobject.CourseType;
 import com.example.quotes.domain.valueobject.Money;
@@ -15,6 +16,8 @@ import java.time.LocalDate;
  */
 @Getter
 public class Course extends BaseEntity<CourseId> {
+    private static final Checks<InvalidCourseException> CHECK = Checks.throwing(InvalidCourseException::new);
+
     private final CourseType type;
     private final String name;
     private final LocalDate startDate;
@@ -34,36 +37,13 @@ public class Course extends BaseEntity<CourseId> {
                    LocalDate endDate,
                    Money unitPrice,
                    School school) {
-        super(requiredId(id));
-        this.type = required(type, "Course type");
-        this.name = required(name, "Course name");
-        if (name.isBlank()) {
-            throw new InvalidCourseException("Course name must not be empty");
-        }
-        this.startDate = required(startDate, "Course start date");
-        this.endDate = required(endDate, "Course end date");
-        if (endDate.isBefore(startDate)) {
-            throw new InvalidCourseException(
-                    "Course end date (" + endDate + ") must not be before start date (" + startDate + ")");
-        }
-        this.unitPrice = required(unitPrice, "Course unit price");
-        if (unitPrice.getAmount().signum() < 0) {
-            throw new InvalidCourseException("Course unit price must not be negative");
-        }
-        this.school = required(school, "Course school");
-    }
-
-    private static CourseId requiredId(CourseId id) {
-        if (id == null || id.getValue() == null || id.getValue().isBlank()) {
-            throw new InvalidCourseException("Course id must not be empty");
-        }
-        return id;
-    }
-
-    private static <T> T required(T value, String fieldName) {
-        if (value == null) {
-            throw new InvalidCourseException(fieldName + " must not be empty");
-        }
-        return value;
+        super(CHECK.requiredId(id, "Course id"));
+        this.type = CHECK.required(type, "Course type");
+        this.name = CHECK.requiredText(name, "Course name");
+        CHECK.requiredDateRange(startDate, endDate, "Course");
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.unitPrice = CHECK.requiredNonNegative(unitPrice, "Course unit price");
+        this.school = CHECK.required(school, "Course school");
     }
 }
