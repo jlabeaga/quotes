@@ -110,4 +110,18 @@ class QuoteInputTest {
         assertThrows(InvalidQuoteInputException.class,
                 () -> validBuilder().departureTransport(transport(TransportType.DEPARTURE, "school-2")).build());
     }
+
+    // --- transports must have the right type --------------------------------
+
+    @Test
+    void build_throwsInvalidQuoteInputException_whenArrivalTransportIsADepartureTransport() {
+        assertThrows(InvalidQuoteInputException.class,
+                () -> validBuilder().arrivalTransport(transport(TransportType.DEPARTURE, "school-1")).build());
+    }
+
+    @Test
+    void build_throwsInvalidQuoteInputException_whenDepartureTransportIsAnArrivalTransport() {
+        assertThrows(InvalidQuoteInputException.class,
+                () -> validBuilder().departureTransport(transport(TransportType.ARRIVAL, "school-1")).build());
+    }
 }

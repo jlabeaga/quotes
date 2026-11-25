@@ -14,7 +14,8 @@ import java.time.OffsetDateTime;
  * Optional: accommodation, insurance, arrivalTransport and departureTransport.
  * The course, accommodation and insurance are selections: a catalog product plus the dates
  * chosen by the student. Every optional product that is present must belong to the same
- * school as the course.
+ * school as the course, the arrival transport must be of type ARRIVAL and the departure
+ * transport of type DEPARTURE.
  */
 @Getter
 public class QuoteInput {
@@ -32,7 +33,8 @@ public class QuoteInput {
     /**
      * @throws InvalidQuoteInputException if any of the required fields (email, quoteDate,
      *                                    countryOfResidence, course) is null, or if any accommodation,
-     *                                    insurance or transport belongs to a different school than the course
+     *                                    insurance or transport belongs to a different school than the course,
+     *                                    or if a transport has the wrong type for its role (arrival/departure)
      */
     @Builder
     private QuoteInput(Email email,
@@ -60,10 +62,19 @@ public class QuoteInput {
             checkSameSchool("Insurance", insurance.insurance().getSchoolId(), courseSchoolId);
         }
         if (arrivalTransport != null) {
+            checkTransportType("Arrival transport", arrivalTransport, TransportType.ARRIVAL);
             checkSameSchool("Arrival transport", arrivalTransport.getSchoolId(), courseSchoolId);
         }
         if (departureTransport != null) {
+            checkTransportType("Departure transport", departureTransport, TransportType.DEPARTURE);
             checkSameSchool("Departure transport", departureTransport.getSchoolId(), courseSchoolId);
+        }
+    }
+
+    private static void checkTransportType(String productName, Transport transport, TransportType expectedType) {
+        if (transport.getType() != expectedType) {
+            throw new InvalidQuoteInputException(
+                    productName + " must be of type " + expectedType + " but is " + transport.getType());
         }
     }
 
