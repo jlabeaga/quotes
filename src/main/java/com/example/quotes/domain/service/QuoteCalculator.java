@@ -1,9 +1,6 @@
 package com.example.quotes.domain.service;
 
-import com.example.quotes.domain.entity.Accommodation;
 import com.example.quotes.domain.entity.Course;
-import com.example.quotes.domain.entity.Insurance;
-import com.example.quotes.domain.entity.Transport;
 import com.example.quotes.domain.exception.InvalidQuoteInputException;
 import com.example.quotes.domain.valueobject.*;
 
@@ -58,7 +55,9 @@ public class QuoteCalculator {
     return output;
   }
 
-  private Money calculateSubtotal(Course course) {
+  private Money calculateSubtotal(CourseSelection selection) {
+
+    Course course = selection.course();
 
     if (course.getType() == CourseType.FIXED_LENGTH) {
 
@@ -66,12 +65,12 @@ public class QuoteCalculator {
 
     } else if (course.getType() == CourseType.FLEXIBLE_DURATION) {
 
-      int nWeeks = weeksBetween(course.getStartDate(), course.getEndDate());
+      int nWeeks = weeksBetween(selection.startDate(), selection.endDate());
       return course.getUnitPrice().multiply(nWeeks);
 
     } else if (course.getType() == CourseType.PER_DAY) {
 
-      int nDays = daysBetween(course.getStartDate(), course.getEndDate()) + 1; // the end day is charged
+      int nDays = daysBetween(selection.startDate(), selection.endDate()) + 1; // the end day is charged
       return course.getUnitPrice().multiply(nDays);
 
     } else {
@@ -81,24 +80,26 @@ public class QuoteCalculator {
     }
   }
 
-  private Money calculateSubtotal(Accommodation accommodation) {
+  private Money calculateSubtotal(AccommodationSelection selection) {
     return
-      accommodation
+      selection
+        .accommodation()
         .getUnitPrice()
         .multiply(
           daysBetween(
-            accommodation.getStartDate(),
-            accommodation.getEndDate()));
+            selection.startDate(),
+            selection.endDate()));
   }
 
-  private Money calculateSubtotal(Insurance insurance) {
+  private Money calculateSubtotal(InsuranceSelection selection) {
     return
-      insurance
+      selection
+        .insurance()
         .getUnitPrice()
         .multiply(
           daysBetween(
-            insurance.getStartDate(),
-            insurance.getEndDate()) + 1); // the end day is charged
+            selection.startDate(),
+            selection.endDate()) + 1); // the end day is charged
   }
 
   /** Incomplete weeks count as a complete week, so a course lasts at least one week. */

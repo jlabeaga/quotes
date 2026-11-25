@@ -7,7 +7,6 @@ import com.example.quotes.domain.valueobject.SchoolId;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,8 +19,6 @@ class AccommodationTest {
                 .id(new AccommodationId("acc-1"))
                 .name("Host family")
                 .address("5 Baker Street, London")
-                .startDate(LocalDate.of(2027, 1, 10))
-                .endDate(LocalDate.of(2027, 2, 6))
                 .unitPrice(new Money(new BigDecimal("120.00")))
                 .schoolId(new SchoolId("school-1"));
     }
@@ -38,8 +35,6 @@ class AccommodationTest {
         assertEquals(new AccommodationId("acc-1"), accommodation.getId());
         assertEquals("Host family", accommodation.getName());
         assertEquals("5 Baker Street, London", accommodation.getAddress());
-        assertEquals(LocalDate.of(2027, 1, 10), accommodation.getStartDate());
-        assertEquals(LocalDate.of(2027, 2, 6), accommodation.getEndDate());
         assertEquals(new Money(new BigDecimal("120")), accommodation.getUnitPrice());
         assertEquals(new SchoolId("school-1"), accommodation.getSchoolId());
     }
@@ -69,31 +64,8 @@ class AccommodationTest {
     }
 
     @Test
-    void build_throwsInvalidAccommodationException_whenStartDateIsMissing() {
-        assertThrows(InvalidAccommodationException.class, () -> validBuilder().startDate(null).build());
-    }
-
-    @Test
-    void build_throwsInvalidAccommodationException_whenEndDateIsMissing() {
-        assertThrows(InvalidAccommodationException.class, () -> validBuilder().endDate(null).build());
-    }
-
-    @Test
     void build_throwsInvalidAccommodationException_whenUnitPriceIsMissing() {
         assertThrows(InvalidAccommodationException.class, () -> validBuilder().unitPrice(null).build());
-    }
-
-    @Test
-    void build_allowsEndDateEqualToStartDate() {
-        LocalDate day = LocalDate.of(2027, 1, 10);
-        assertDoesNotThrow(() -> validBuilder().startDate(day).endDate(day).build());
-    }
-
-    @Test
-    void build_throwsInvalidAccommodationException_whenEndDateIsBeforeStartDate() {
-        LocalDate start = LocalDate.of(2027, 1, 10);
-        assertThrows(InvalidAccommodationException.class,
-                () -> validBuilder().startDate(start).endDate(start.minusDays(1)).build());
     }
 
     @Test

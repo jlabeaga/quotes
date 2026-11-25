@@ -7,7 +7,6 @@ import com.example.quotes.domain.valueobject.SchoolId;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,8 +20,6 @@ class InsuranceTest {
                 .id(new InsuranceId("ins-1"))
                 .name("Health and accident")
                 .description("Covers health and accidents")
-                .startDate(LocalDate.of(2027, 1, 10))
-                .endDate(LocalDate.of(2027, 2, 6))
                 .unitPrice(new Money(new BigDecimal("15.00")))
                 .schoolId(new SchoolId("school-1"));
     }
@@ -39,8 +36,6 @@ class InsuranceTest {
         assertEquals(new InsuranceId("ins-1"), insurance.getId());
         assertEquals("Health and accident", insurance.getName());
         assertEquals("Covers health and accidents", insurance.getDescription());
-        assertEquals(LocalDate.of(2027, 1, 10), insurance.getStartDate());
-        assertEquals(LocalDate.of(2027, 2, 6), insurance.getEndDate());
         assertEquals(new Money(new BigDecimal("15")), insurance.getUnitPrice());
         assertEquals(new SchoolId("school-1"), insurance.getSchoolId());
     }
@@ -71,31 +66,8 @@ class InsuranceTest {
     }
 
     @Test
-    void build_throwsInvalidInsuranceException_whenStartDateIsMissing() {
-        assertThrows(InvalidInsuranceException.class, () -> validBuilder().startDate(null).build());
-    }
-
-    @Test
-    void build_throwsInvalidInsuranceException_whenEndDateIsMissing() {
-        assertThrows(InvalidInsuranceException.class, () -> validBuilder().endDate(null).build());
-    }
-
-    @Test
     void build_throwsInvalidInsuranceException_whenUnitPriceIsMissing() {
         assertThrows(InvalidInsuranceException.class, () -> validBuilder().unitPrice(null).build());
-    }
-
-    @Test
-    void build_allowsEndDateEqualToStartDate() {
-        LocalDate day = LocalDate.of(2027, 1, 10);
-        assertDoesNotThrow(() -> validBuilder().startDate(day).endDate(day).build());
-    }
-
-    @Test
-    void build_throwsInvalidInsuranceException_whenEndDateIsBeforeStartDate() {
-        LocalDate start = LocalDate.of(2027, 1, 10);
-        assertThrows(InvalidInsuranceException.class,
-                () -> validBuilder().startDate(start).endDate(start.minusDays(1)).build());
     }
 
     @Test

@@ -7,6 +7,9 @@ import com.example.quotes.domain.entity.School;
 import com.example.quotes.domain.entity.Transport;
 import com.example.quotes.domain.exception.InvalidQuoteInputException;
 import com.example.quotes.domain.valueobject.AccommodationId;
+import com.example.quotes.domain.valueobject.AccommodationSelection;
+import com.example.quotes.domain.valueobject.CourseSelection;
+import com.example.quotes.domain.valueobject.InsuranceSelection;
 import com.example.quotes.domain.valueobject.Country;
 import com.example.quotes.domain.valueobject.CourseId;
 import com.example.quotes.domain.valueobject.CourseType;
@@ -42,13 +45,11 @@ class QuoteCalculatorTest {
         return new Money(new BigDecimal(amount));
     }
 
-    private static Course course(CourseType type, LocalDate start, LocalDate end, String unitPrice) {
-        return Course.builder()
+    private static CourseSelection course(CourseType type, LocalDate start, LocalDate end, String unitPrice) {
+        Course course = Course.builder()
                 .id(new CourseId("course-1"))
                 .type(type)
                 .name("General English")
-                .startDate(start)
-                .endDate(end)
                 .unitPrice(money(unitPrice))
                 .school(School.builder()
                         .id(SCHOOL_ID)
@@ -57,29 +58,28 @@ class QuoteCalculatorTest {
                         .address("1 Oxford Street, London")
                         .build())
                 .build();
+        return new CourseSelection(course, start, end);
     }
 
-    private static Accommodation accommodation(LocalDate start, LocalDate end, String unitPrice) {
-        return Accommodation.builder()
+    private static AccommodationSelection accommodation(LocalDate start, LocalDate end, String unitPrice) {
+        Accommodation accommodation = Accommodation.builder()
                 .id(new AccommodationId("acc-1"))
                 .name("Host family")
                 .address("5 Baker Street, London")
-                .startDate(start)
-                .endDate(end)
                 .unitPrice(money(unitPrice))
                 .schoolId(SCHOOL_ID)
                 .build();
+        return new AccommodationSelection(accommodation, start, end);
     }
 
-    private static Insurance insurance(LocalDate start, LocalDate end, String unitPrice) {
-        return Insurance.builder()
+    private static InsuranceSelection insurance(LocalDate start, LocalDate end, String unitPrice) {
+        Insurance insurance = Insurance.builder()
                 .id(new InsuranceId("ins-1"))
                 .name("Health and accident")
-                .startDate(start)
-                .endDate(end)
                 .unitPrice(money(unitPrice))
                 .schoolId(SCHOOL_ID)
                 .build();
+        return new InsuranceSelection(insurance, start, end);
     }
 
     private static Transport transport(TransportType type, String unitPrice) {
@@ -92,7 +92,7 @@ class QuoteCalculatorTest {
                 .build();
     }
 
-    private static QuoteInput.QuoteInputBuilder inputWith(Course course) {
+    private static QuoteInput.QuoteInputBuilder inputWith(CourseSelection course) {
         return QuoteInput.builder()
                 .email(Email.of("john@example.com"))
                 .quoteDate(OffsetDateTime.now())

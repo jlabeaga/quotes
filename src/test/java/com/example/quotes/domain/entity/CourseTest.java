@@ -7,7 +7,6 @@ import com.example.quotes.domain.valueobject.Money;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,8 +19,6 @@ class CourseTest {
                 .id(new CourseId("course-1"))
                 .type(CourseType.FIXED_LENGTH)
                 .name("General English")
-                .startDate(LocalDate.of(2027, 1, 11))
-                .endDate(LocalDate.of(2027, 2, 5))
                 .unitPrice(new Money(new BigDecimal("250.00")))
                 .school(SchoolTest.validBuilder().build());
     }
@@ -38,8 +35,6 @@ class CourseTest {
         assertEquals(new CourseId("course-1"), course.getId());
         assertEquals(CourseType.FIXED_LENGTH, course.getType());
         assertEquals("General English", course.getName());
-        assertEquals(LocalDate.of(2027, 1, 11), course.getStartDate());
-        assertEquals(LocalDate.of(2027, 2, 5), course.getEndDate());
         assertEquals(new Money(new BigDecimal("250")), course.getUnitPrice());
     }
 
@@ -67,31 +62,8 @@ class CourseTest {
     }
 
     @Test
-    void build_throwsInvalidCourseException_whenStartDateIsMissing() {
-        assertThrows(InvalidCourseException.class, () -> validBuilder().startDate(null).build());
-    }
-
-    @Test
-    void build_throwsInvalidCourseException_whenEndDateIsMissing() {
-        assertThrows(InvalidCourseException.class, () -> validBuilder().endDate(null).build());
-    }
-
-    @Test
     void build_throwsInvalidCourseException_whenUnitPriceIsMissing() {
         assertThrows(InvalidCourseException.class, () -> validBuilder().unitPrice(null).build());
-    }
-
-    @Test
-    void build_allowsEndDateEqualToStartDate() {
-        LocalDate day = LocalDate.of(2027, 1, 11);
-        assertDoesNotThrow(() -> validBuilder().startDate(day).endDate(day).build());
-    }
-
-    @Test
-    void build_throwsInvalidCourseException_whenEndDateIsBeforeStartDate() {
-        LocalDate start = LocalDate.of(2027, 1, 11);
-        assertThrows(InvalidCourseException.class,
-                () -> validBuilder().startDate(start).endDate(start.minusDays(1)).build());
     }
 
     @Test

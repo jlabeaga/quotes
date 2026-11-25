@@ -1,8 +1,5 @@
 package com.example.quotes.domain.valueobject;
 
-import com.example.quotes.domain.entity.Accommodation;
-import com.example.quotes.domain.entity.Course;
-import com.example.quotes.domain.entity.Insurance;
 import com.example.quotes.domain.entity.Transport;
 import com.example.quotes.domain.exception.InvalidQuoteInputException;
 import com.example.quotes.domain.validation.Checks;
@@ -15,6 +12,9 @@ import java.time.OffsetDateTime;
  * The data needed to calculate a quote.
  * Required: email, quoteDate, countryOfResidence and course.
  * Optional: accommodation, insurance, arrivalTransport and departureTransport.
+ * The course, accommodation and insurance are selections: a catalog product plus the dates
+ * chosen by the student. Every optional product that is present must belong to the same
+ * school as the course.
  */
 @Getter
 public class QuoteInput {
@@ -23,23 +23,24 @@ public class QuoteInput {
     private final Email email;
     private final OffsetDateTime quoteDate;
     private final Country countryOfResidence;
-    private final Course course;
-    private final Accommodation accommodation;
-    private final Insurance insurance;
+    private final CourseSelection course;
+    private final AccommodationSelection accommodation;
+    private final InsuranceSelection insurance;
     private final Transport arrivalTransport;
     private final Transport departureTransport;
 
     /**
      * @throws InvalidQuoteInputException if any of the required fields (email, quoteDate,
-     *                                    countryOfResidence, course) is null
+     *                                    countryOfResidence, course) is null, or if any accommodation,
+     *                                    insurance or transport belongs to a different school than the course
      */
     @Builder
     private QuoteInput(Email email,
                        OffsetDateTime quoteDate,
                        Country countryOfResidence,
-                       Course course,
-                       Accommodation accommodation,
-                       Insurance insurance,
+                       CourseSelection course,
+                       AccommodationSelection accommodation,
+                       InsuranceSelection insurance,
                        Transport arrivalTransport,
                        Transport departureTransport) {
         this.email = CHECK.required(email, "Email");
@@ -50,5 +51,27 @@ public class QuoteInput {
         this.insurance = insurance;
         this.arrivalTransport = arrivalTransport;
         this.departureTransport = departureTransport;
+
+        SchoolId courseSchoolId = course.course().getSchool().getId();
+        if (accommodation != null) {
+            checkSameSchool("Accommodation", accommodation.accommodation().getSchoolId(), courseSchoolId);
+        }
+        if (insurance != null) {
+            checkSameSchool("Insurance", insurance.insurance().getSchoolId(), courseSchoolId);
+        }
+        if (arrivalTransport != null) {
+            checkSameSchool("Arrival transport", arrivalTransport.getSchoolId(), courseSchoolId);
+        }
+        if (departureTransport != null) {
+            checkSameSchool("Departure transport", departureTransport.getSchoolId(), courseSchoolId);
+        }
+    }
+
+    private static void checkSameSchool(String productName, SchoolId productSchoolId, SchoolId courseSchoolId) {
+        if (!productSchoolId.equals(courseSchoolId)) {
+            throw new InvalidQuoteInputException(
+                    productName + " school (" + productSchoolId.getValue()
+                            + ") must be the same as the course school (" + courseSchoolId.getValue() + ")");
+        }
     }
 }
