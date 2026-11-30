@@ -1,0 +1,9 @@
+{
+  "email": "john@example.com",
+  "countryOfResidence": "ES",
+  "course": {"id": "course-london-general-4w", "startDate": "2027-01-11", "endDate": "2027-02-08"},
+  "accommodation": {"id": "acc-london-host", "startDate": "2027-01-11", "endDate": "2027-02-08"},
+  "insurance": {"id": "ins-london-basic", "startDate": "2027-01-11", "endDate": "2027-02-08"},
+  "arrivalTransportId": "tr-london-arrival",
+  "departureTransportId": "tr-london-departure"
+}
