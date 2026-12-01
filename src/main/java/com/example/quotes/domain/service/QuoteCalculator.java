@@ -19,6 +19,7 @@ public class QuoteCalculator {
     }
 
     QuoteOutput output = new QuoteOutput();
+    output.setCurrency(input.getDestinationCountry().currency());
     Money total = Money.ZERO;
     Money subtotal;
 

@@ -71,6 +71,14 @@ public class QuoteInput {
         }
     }
 
+    /**
+     * The country where the student will study: the country of the course's school.
+     * The prices of all the products are expressed in its currency.
+     */
+    public Country getDestinationCountry() {
+        return course.course().getSchool().getCountry();
+    }
+
     private static void checkTransportType(String productName, Transport transport, TransportType expectedType) {
         if (transport.getType() != expectedType) {
             throw new InvalidQuoteInputException(

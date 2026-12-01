@@ -2,6 +2,7 @@ package com.example.quotes.application.service;
 
 import com.example.quotes.application.exception.AccommodationNotFoundException;
 import com.example.quotes.application.exception.CourseNotFoundException;
+import com.example.quotes.application.exception.CurrencyConversionException;
 import com.example.quotes.application.exception.InsuranceNotFoundException;
 import com.example.quotes.application.exception.TransportNotFoundException;
 import com.example.quotes.application.port.in.CalculateQuoteCommand;
@@ -10,6 +11,7 @@ import com.example.quotes.application.port.in.CalculateQuoteCommand.CourseChoice
 import com.example.quotes.application.port.in.CalculateQuoteCommand.InsuranceChoice;
 import com.example.quotes.application.port.out.AccommodationRepository;
 import com.example.quotes.application.port.out.CourseRepository;
+import com.example.quotes.application.port.out.CurrencyConverter;
 import com.example.quotes.application.port.out.InsuranceRepository;
 import com.example.quotes.application.port.out.TransportRepository;
 import com.example.quotes.domain.entity.Accommodation;
@@ -23,6 +25,7 @@ import com.example.quotes.domain.valueobject.AccommodationId;
 import com.example.quotes.domain.valueobject.Country;
 import com.example.quotes.domain.valueobject.CourseId;
 import com.example.quotes.domain.valueobject.CourseType;
+import com.example.quotes.domain.valueobject.Currency;
 import com.example.quotes.domain.valueobject.Email;
 import com.example.quotes.domain.valueobject.InsuranceId;
 import com.example.quotes.domain.valueobject.Money;
@@ -31,6 +34,7 @@ import com.example.quotes.domain.valueobject.QuoteOutput;
 import com.example.quotes.domain.valueobject.SchoolId;
 import com.example.quotes.domain.valueobject.TransportId;
 import com.example.quotes.domain.valueobject.TransportType;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -40,14 +44,21 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -72,9 +83,71 @@ class QuoteServiceTest {
     private final AccommodationRepository accommodations = mock(AccommodationRepository.class);
     private final InsuranceRepository insurances = mock(InsuranceRepository.class);
     private final TransportRepository transports = mock(TransportRepository.class);
+    private final CurrencyConverter converter = mock(CurrencyConverter.class);
 
     private final QuoteService service =
-            new QuoteService(courses, accommodations, insurances, transports, new QuoteCalculator(), CLOCK);
+            new QuoteService(courses, accommodations, insurances, transports, new QuoteCalculator(), converter, CLOCK);
+
+    @BeforeEach
+    void converterIsDownByDefault() {
+        doThrow(new CurrencyConversionException("down")).when(converter).convert(any(), any(), any());
+    }
+
+    // --- currency conversion -------------------------------------------------
+
+    /** The converter doubles every amount, with the rate of 2027-01-01. */
+    private void givenConverterDoublesAmounts() {
+        doAnswer(invocation -> {
+            Map<Money, Money> converted = new LinkedHashMap<>();
+            for (Money amount : invocation.<java.util.Collection<Money>>getArgument(2)) {
+                converted.put(amount, amount.multiply(2));
+            }
+            return new CurrencyConverter.Conversion(new BigDecimal("2"), LocalDate.of(2027, 1, 1), converted);
+        }).when(converter).convert(any(), any(), any());
+    }
+
+    @Test
+    void calculate_addsTheAmountsConvertedToTheCurrencyOfTheCountryOfResidence() {
+        givenAllProductsExist();
+        givenConverterDoublesAmounts();
+
+        QuoteOutput output = service.calculate(fullCommand());
+
+        assertEquals(Currency.of("GBP"), output.getCurrency());          // school in GB
+        assertNotNull(output.getConverted());
+        assertEquals(Currency.of("EUR"), output.getConverted().currency()); // resident in ES
+        assertEquals(new BigDecimal("2"), output.getConverted().rate());
+        assertEquals(LocalDate.of(2027, 1, 1), output.getConverted().rateEffectiveDate());
+        assertEquals(money("1800"), output.getConverted().courseSubtotal());
+        assertEquals(money("1120"), output.getConverted().accommodationSubtotal());
+        assertEquals(money("3235"), output.getConverted().total());
+        verify(converter).convert(eq(Currency.of("GBP")), eq(Currency.of("EUR")), any());
+    }
+
+    @Test
+    void calculate_returnsTheQuoteWithoutConvertedAmounts_whenTheConverterFails() {
+        givenAllProductsExist();
+        doThrow(new CurrencyConversionException("down")).when(converter).convert(any(), any(), any());
+
+        QuoteOutput output = service.calculate(fullCommand());
+
+        assertEquals(money("1617.50"), output.getTotal());
+        assertNull(output.getConverted());
+    }
+
+    @Test
+    void calculate_doesNotCallTheConverter_whenBothCurrenciesAreTheSame() {
+        givenAllProductsExist();
+        CalculateQuoteCommand command = fullCommand();
+        CalculateQuoteCommand britishResident = new CalculateQuoteCommand(command.email(), Country.of("GB"),
+                command.course(), command.accommodation(), command.insurance(),
+                command.arrivalTransportId(), command.departureTransportId());
+
+        QuoteOutput output = service.calculate(britishResident);
+
+        assertNull(output.getConverted());
+        verify(converter, never()).convert(any(), any(), any());
+    }
 
     // --- helpers -----------------------------------------------------------
 
@@ -191,9 +264,11 @@ class QuoteServiceTest {
         givenAllProductsExist();
         QuoteCalculator calculator = mock(QuoteCalculator.class);
         QuoteOutput expected = new QuoteOutput();
+        expected.setCurrency(Currency.of("GBP"));
+        doThrow(new CurrencyConversionException("down")).when(converter).convert(any(), any(), any());
         when(calculator.calculate(any())).thenReturn(expected);
         QuoteService serviceWithMock =
-                new QuoteService(courses, accommodations, insurances, transports, calculator, CLOCK);
+                new QuoteService(courses, accommodations, insurances, transports, calculator, converter, CLOCK);
 
         QuoteOutput output = serviceWithMock.calculate(fullCommand());
 

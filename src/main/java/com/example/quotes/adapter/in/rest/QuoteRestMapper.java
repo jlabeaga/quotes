@@ -7,6 +7,7 @@ import com.example.quotes.application.port.in.CalculateQuoteCommand.InsuranceCho
 import com.example.quotes.domain.exception.InvalidCountryException;
 import com.example.quotes.domain.exception.InvalidEmailException;
 import com.example.quotes.domain.valueobject.AccommodationId;
+import com.example.quotes.domain.valueobject.ConvertedQuote;
 import com.example.quotes.domain.valueobject.Country;
 import com.example.quotes.domain.valueobject.CourseId;
 import com.example.quotes.domain.valueobject.Email;
@@ -42,12 +43,30 @@ public final class QuoteRestMapper {
 
     public static QuoteResponse toResponse(QuoteOutput output) {
         return new QuoteResponse(
+                output.getCurrency() == null ? null : output.getCurrency().code(),
                 amount(output.getCourseSubtotal()),
                 amount(output.getAccommodationSubtotal()),
                 amount(output.getInsuranceSubtotal()),
                 amount(output.getArrivalTransportSubtotal()),
                 amount(output.getDepartureTransportSubtotal()),
-                amount(output.getTotal()));
+                amount(output.getTotal()),
+                converted(output.getConverted()));
+    }
+
+    private static QuoteResponse.Converted converted(ConvertedQuote converted) {
+        if (converted == null) {
+            return null;
+        }
+        return new QuoteResponse.Converted(
+                converted.currency().code(),
+                converted.rate(),
+                converted.rateEffectiveDate(),
+                amount(converted.courseSubtotal()),
+                amount(converted.accommodationSubtotal()),
+                amount(converted.insuranceSubtotal()),
+                amount(converted.arrivalTransportSubtotal()),
+                amount(converted.departureTransportSubtotal()),
+                amount(converted.total()));
     }
 
     private static CourseChoice courseChoice(QuoteRequest.ProductPeriod period) {
